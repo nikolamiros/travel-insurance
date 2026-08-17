@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="sr-Latn-RS">
+  <head>
+    <meta charset="UTF-8" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <!--
+      `viewport-fit=cover` je uslov da `env(safe-area-inset-*)` uopšte nešto
+      vrati — bez toga lepljivo podnožje upada pod indikator na iPhone-u kada
+      aplikacija radi kao `WebView`.
+
+      Zum namerno nije zaključan (`maximum-scale`): korisnicima sa slabijim
+      vidom je uvećanje jedini način da pročitaju uslove osiguranja.
+    -->
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <meta name="color-scheme" content="light" />
+    <title>Putno osiguranje</title>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>
