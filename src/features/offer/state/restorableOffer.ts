@@ -11,6 +11,7 @@ import {
   ZONES,
 } from '@/domain/types'
 import { oneOf } from '@/domain/schemas/oneOf'
+import { COUNTRY_CODES, countryByCode } from '@/domain/countries'
 import { LAST_STEP_INDEX } from './steps'
 
 /**
@@ -33,6 +34,7 @@ export const restorableOfferSchema = z.object({
   days: z.union([z.number(), z.literal('')]),
   customDays: z.boolean(),
   tripType: oneOf(TRIP_TYPES),
+  destination: oneOf(COUNTRY_CODES).nullable(),
   zone: oneOf(ZONES).nullable(),
   packageType: oneOf(PACKAGE_TYPES),
   travelers: z
@@ -54,7 +56,16 @@ export const restorableOfferSchema = z.object({
   cancellationContract: z.string(),
   tripPrice: z.union([z.number(), z.literal('')]),
   paymentMethod: oneOf(PAYMENT_METHODS),
-}).readonly()
+})
+  /*
+    Zemlja i zona moraju da se slažu. Inače bi se tarifirala zona koju zemlja
+    ne određuje — izmenjen zapis se odbacuje kao i svaki drugi pokvaren.
+  */
+  .refine(
+    (offer) => offer.destination === null || countryByCode(offer.destination)?.zone === offer.zone,
+    { path: ['zone'] },
+  )
+  .readonly()
 
 /**
  * Tip se **izvodi iz šeme**, ne piše zasebno.

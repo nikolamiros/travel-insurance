@@ -5,10 +5,9 @@ import Stack from '@mui/material/Stack'
 import Typography from '@mui/material/Typography'
 import { ChevronLeft, ChevronRight, Check } from 'lucide-react'
 
-import { formatAmount } from '@/domain/money'
+import { AnimatedAmount } from '@/shared/components/AnimatedAmount'
 import { messages } from '@/shared/i18n/messages'
 import { LINE_HEIGHT_PROSE } from '@/shared/theme/tokens'
-import { SectionLabel } from '@/shared/components/SectionLabel'
 import { useOffer } from './state/OfferProvider'
 import { buildSummaryRows } from './summary'
 import type { CtaState } from './useWizardNavigation'
@@ -51,7 +50,13 @@ export function SummaryAside({
         })}
       >
         <Stack spacing={2.25} sx={{ flex: 1, minWidth: 0, minHeight: 0 }}>
-          <SectionLabel>{t.asideTitle}</SectionLabel>
+          {/*
+            Naslov cele kartice, ne oznaka grupe kontrola — dok su oznake grupa
+            bile verzal, i ovaj je bio verzal; sada nosi težinu naslova.
+          */}
+          <Typography variant="h4" component="h2" sx={{ fontWeight: 700 }}>
+            {t.asideTitle}
+          </Typography>
 
           <Box sx={{ overflowY: 'auto', minHeight: 0 }}>
             {rows.map((row) => (
@@ -99,7 +104,7 @@ export function SummaryAside({
               </Box>
               <Stack direction="row" sx={{ alignItems: 'baseline', gap: 0.625 }}>
                 <Typography variant="amountLg" sx={{ color: 'primary.main' }}>
-                  {formatAmount(offer.total)}
+                  <AnimatedAmount value={offer.total} />
                 </Typography>
                 <Typography variant="subtitle2" sx={{ color: 'ink.4' }}>
                   {messages.app.currency}

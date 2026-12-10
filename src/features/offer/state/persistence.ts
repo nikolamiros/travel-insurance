@@ -22,8 +22,9 @@ const STORAGE_KEY = 'putno-osiguranje/ponuda'
  * v7: podaci o aranžmanu uz otkaz putovanja (agencija, ugovor, cena)
  * v8: `plan` sme da bude `null` — „nije izabrano" se razlikuje od „Standard"
  * v9: isto i za `startDate`, `zone` i `tripPurpose`
+ * v10: `destination` — zemlja putovanja; zona se izvodi iz nje
  */
-export const SCHEMA_VERSION = 9
+export const SCHEMA_VERSION = 10
 
 interface Envelope {
   version: number

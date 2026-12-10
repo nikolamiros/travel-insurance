@@ -8,7 +8,7 @@ import Typography from '@mui/material/Typography'
 import IconButton from '@mui/material/IconButton'
 import ToggleButton from '@mui/material/ToggleButton'
 import ToggleButtonGroup from '@mui/material/ToggleButtonGroup'
-import { Minus, Plus } from 'lucide-react'
+import { Minus, Plus, User, Users, type LucideIcon } from 'lucide-react'
 
 import { formatRsd } from '@/domain/money'
 import { FAMILY_LIMITS } from '@/domain/pricing'
@@ -30,6 +30,16 @@ import { adultsOf, childrenOf } from '../state/offerReducer'
 const t = messages.travelers
 /** Vrsta paketa i uslov porodične polise i dalje žive uz prvi korak. */
 const packageMessages = messages.dates
+
+/*
+  Jedini izbor na prvom koraku sa ikonicama: ljudi se prepoznaju brže od reči
+  „individualno" i „porodično". Ostali izbori su ili sami po sebi jasni (broj
+  dana), ili već imaju svoj znak (zone: EU / SV / SAD).
+*/
+const PACKAGE_ICONS: Record<PackageType, LucideIcon> = {
+  individual: User,
+  family: Users,
+}
 
 export function TravelersStep() {
   const { state } = useOffer()
@@ -60,17 +70,38 @@ export function TravelersStep() {
             }
             sx={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 1 }}
           >
-            {PACKAGE_TYPES.map((pkg) => (
-              <RadioTile key={pkg} value={pkg} selected={state.packageType === pkg}>
-                <Typography variant="subtitle1">{packageMessages.packages[pkg].label}</Typography>
-                <Typography
-                  variant="caption"
-                  sx={{ color: 'ink.4', display: 'block', lineHeight: LINE_HEIGHT_PROSE }}
-                >
-                  {packageMessages.packages[pkg].desc}
-                </Typography>
-              </RadioTile>
-            ))}
+            {PACKAGE_TYPES.map((pkg) => {
+              const Icon = PACKAGE_ICONS[pkg]
+              const selected = state.packageType === pkg
+              return (
+                <RadioTile key={pkg} value={pkg} selected={selected}>
+                  <Stack direction="row" sx={{ alignItems: 'center', gap: 1.25 }}>
+                    <Box
+                      aria-hidden
+                      sx={{
+                        display: 'flex',
+                        flex: 'none',
+                        color: selected ? 'primary.main' : 'ink.4',
+                        transition: 'color .18s ease',
+                      }}
+                    >
+                      <Icon size={20} strokeWidth={1.9} />
+                    </Box>
+                    <Box sx={{ minWidth: 0 }}>
+                      <Typography variant="subtitle1">
+                        {packageMessages.packages[pkg].label}
+                      </Typography>
+                      <Typography
+                        variant="caption"
+                        sx={{ color: 'ink.4', display: 'block', lineHeight: LINE_HEIGHT_PROSE }}
+                      >
+                        {packageMessages.packages[pkg].desc}
+                      </Typography>
+                    </Box>
+                  </Stack>
+                </RadioTile>
+              )
+            })}
           </RadioGroup>
         </FormControl>
       </Paper>
@@ -87,6 +118,7 @@ function SingleTraveler() {
   const dispatch = useOfferDispatch()
   const traveler = state.travelers[0]
   if (!traveler) return null
+  const showPrice = state.plan !== null
 
   return (
     <Stack spacing={1.75}>
@@ -102,9 +134,11 @@ function SingleTraveler() {
             <SectionLabel id="single-age-label" sx={{ flex: 1 }}>
               {t.ageGroupLabel}
             </SectionLabel>
-            <Typography variant="subtitle2" sx={{ color: 'ink.4' }}>
-              {formatRsd(offer.perTravelerNet[0] ?? 0)}
-            </Typography>
+            {showPrice && (
+              <Typography variant="subtitle2" sx={{ color: 'ink.4' }}>
+                {formatRsd(offer.perTravelerNet[0] ?? 0)}
+              </Typography>
+            )}
           </Stack>
           <AgeChoice
             value={traveler.age}
@@ -131,6 +165,12 @@ function FamilyTravelers() {
 
   const adults = adultsOf(state.travelers)
   const children = childrenOf(state.travelers)
+  /*
+    Na prvom koraku paket još nije izabran, pa bi iznos po putniku bio izračunat
+    iz `PLAN_BEFORE_CHOICE` — broj koji ne odgovara ničemu što je korisnik
+    birao. Kad se sa drugog koraka vrati nazad, paket postoji i iznos je tačan.
+  */
+  const showPrices = state.plan !== null
   const priceOf = (id: string) =>
     offer.perTravelerNet[state.travelers.findIndex((x) => x.id === id)] ?? 0
 
@@ -167,9 +207,11 @@ function FamilyTravelers() {
                   <SectionLabel id={labelId} sx={{ flex: 1 }}>
                     {t.adult(index + 1)}
                   </SectionLabel>
-                  <Typography variant="subtitle2" sx={{ color: 'ink.4' }}>
-                    {formatRsd(priceOf(traveler.id))}
-                  </Typography>
+                  {showPrices && (
+                    <Typography variant="subtitle2" sx={{ color: 'ink.4' }}>
+                      {formatRsd(priceOf(traveler.id))}
+                    </Typography>
+                  )}
                 </Stack>
                 <AgeChoice
                   value={traveler.age}
@@ -193,9 +235,11 @@ function FamilyTravelers() {
               <Typography variant="caption" sx={{ flex: 1, color: 'ink.4' }}>
                 {t.childAgeNote}
               </Typography>
-              <Typography variant="subtitle2" sx={{ color: 'ink.4' }}>
-                {formatRsd(priceOf(traveler.id))}
-              </Typography>
+              {showPrices && (
+                <Typography variant="subtitle2" sx={{ color: 'ink.4' }}>
+                  {formatRsd(priceOf(traveler.id))}
+                </Typography>
+              )}
             </Stack>
           ))}
         </Stack>

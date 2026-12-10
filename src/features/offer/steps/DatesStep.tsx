@@ -96,6 +96,11 @@ export function DatesStep() {
   // Dok datum nije izabran, polje je prazno a kalendar ne boji nijedan dan —
   // period pokrića bez polaska ne postoji.
   const chosenDate = state.startDate ? startDate : null
+  /*
+    Kraj pokrića traži i trajanje. Bez njega je `coverageEnd` dodavao podrazumevani
+    dan, pa je ekran tvrdio „Pokriće do" za trajanje koje niko nije izabrao.
+  */
+  const chosenEnd = chosenDate && state.days !== '' ? endDate : null
   const dateError = state.showErrors && state.startDate === null
   const durationError = state.showErrors && state.days === ''
 
@@ -139,7 +144,7 @@ export function DatesStep() {
               }}
               slotProps={{
                 // Dan zna za period pokrića pa može da ga oboji.
-                day: { coverageStart: chosenDate, coverageEnd: chosenDate && endDate } as never,
+                day: { coverageStart: chosenDate, coverageEnd: chosenEnd } as never,
                 /*
                   Piker ne zna za naša dva propa — `DateTrigger` ih prima kao
                   svoja. Tip slota opisuje podrazumevano polje, pa je oznaka
@@ -362,12 +367,11 @@ export function DatesStep() {
               </>
             )}
 
-            {/* Bez polaska nema ni kraja pokrića — trajanje tada nema na šta da se doda. */}
-            {chosenDate && (
+            {chosenEnd && (
               <Stack direction="row" sx={[{ alignItems: 'center', gap: 1 }, { pt: 0.25 }]}>
                 <Box sx={{ width: 6, height: 6, borderRadius: '999px', bgcolor: 'primary.main' }} />
                 <Typography variant="body2" sx={{ color: 'ink.3' }}>
-                  {t.coverageUntil(formatShort(endDate))}
+                  {t.coverageUntil(formatShort(chosenEnd))}
                 </Typography>
               </Stack>
             )}

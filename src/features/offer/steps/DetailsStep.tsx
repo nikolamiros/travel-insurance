@@ -73,6 +73,7 @@ export function DetailsStep({ gateRef }: { gateRef: StepGateRef }) {
     watch,
     getValues,
     setValue,
+    trigger,
     formState: { errors, isSubmitted },
   } = useForm<HolderDetails>({
     // Povratak na korak vraća već unete podatke — reducer ih čuva između koraka.
@@ -130,6 +131,17 @@ export function DetailsStep({ gateRef }: { gateRef: StepGateRef }) {
     setValue(field, value, { shouldValidate: isSubmitted })
 
   /*
+    Državljanstvo menja pravilo za JMBG i određuje da li se traži država
+    državljanstva. `setValue` sa proverom proverava **samo upisano polje**, pa je
+    poruka pravila za strance („Posle datuma rođenja idu šest nula") ostajala i
+    posle povratka na „Srpsko". Posle prvog pokušaja se zato proveravaju sva tri.
+  */
+  const chooseCitizenship = (value: string) => {
+    setField('citizenship', value)
+    if (isSubmitted) void trigger(['citizenshipCountry', 'jmbg'])
+  }
+
+  /*
     Kaskada je čista funkcija u `domain/addresses.ts` — forma samo upisuje
     rezultat. Bez toga bi „izbor grada poništava ulicu" bilo pravilo skriveno u
     komponenti, netestirano i lako da se izgubi pri sledećem prepravljanju.
@@ -172,7 +184,7 @@ export function DetailsStep({ gateRef }: { gateRef: StepGateRef }) {
 
   return (
     <Stack spacing={2.5}>
-      <Typography variant="h3">{t.title}</Typography>
+      <Typography variant="h2">{t.title}</Typography>
 
       <Paper
         sx={(theme) => ({
@@ -234,9 +246,7 @@ export function DetailsStep({ gateRef }: { gateRef: StepGateRef }) {
                 <RadioGroup
                   aria-labelledby="citizenship-label"
                   value={citizenship}
-                  // Državljanstvo menja pravilo za JMBG, pa se posle promene
-                  // to polje mora ponovo proveriti.
-                  onChange={(_, value) => setField('citizenship', value)}
+                  onChange={(_, value) => chooseCitizenship(value)}
                   sx={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 1 }}
                 >
                   {CITIZENSHIPS.map((option) => (
@@ -313,12 +323,15 @@ export function DetailsStep({ gateRef }: { gateRef: StepGateRef }) {
                 )}
               />
 
-              <Typography
-                variant="caption"
-                sx={{ color: 'ink.5', display: 'block', lineHeight: LINE_HEIGHT_PROSE }}
-              >
-                {foreignHolder ? t.jmbgNoteForeign : t.jmbgNote}
-              </Typography>
+              {/* Napomena samo kad menja šta se upisuje — stranac nema matični broj. */}
+              {foreignHolder && (
+                <Typography
+                  variant="caption"
+                  sx={{ color: 'ink.5', display: 'block', lineHeight: LINE_HEIGHT_PROSE }}
+                >
+                  {t.jmbgNoteForeign}
+                </Typography>
+              )}
 
               {/* Posledica izbora, ne greška — zato tint, a ne crveno. */}
               {foreignHolder && (

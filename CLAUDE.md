@@ -171,7 +171,8 @@ budućem ugovoru prema servisu: zahtev za ponudu sa prvog koraka **nema** paket,
 odgovor vraća cenu za obe varijante.
 
 Trenutno su `null` (odnosno `''` za `days`): `startDate`, `days`, `zone`,
-`tripPurpose`, `plan`.
+`destination`, `tripPurpose`, `plan`. `destination` je i posle izbora zone
+`null` kad je zona birana ručno (put kroz više zemalja) — zona tada stoji sama.
 
 Tarifiranju su neke od tih vrednosti obavezan ulaz, pa `toOfferInput()` ima
 imenovane zamene (`PLAN_BEFORE_CHOICE`, `ZONE_BEFORE_CHOICE`,
@@ -210,11 +211,36 @@ kao kvar, pa umesto iznosa stoji „Premija se računa u sledećem koraku."
 „Nastavite na plaćanje" → „Platite …". Natpis se ne menja u zavisnosti od
 čekboksa — glavna akcija ne sme biti pokretna meta.
 
-**Verzal = naslov sekcije. Lebdeća oznaka = polje.**
+**Oznaka grupe iznad, lebdeća oznaka u polju.**
 Polja za unos nose oznaku u sebi, koja se na fokus penje na okvir (`MuiInputLabel`
-u temi). `SectionLabel` (verzal, razmaknuta slova) ostaje samo za naslove grupa
-kontrola. Time je nestao red iznad svakog polja (~22px) bez smanjenja dodirne
-mete — polje ostaje na 52px, 44px je donja granica.
+u temi). `SectionLabel` (13px, poluzadebljano, rečenični oblik) ostaje samo za
+naslove grupa kontrola. Time je nestao red iznad svakog polja (~22px) bez
+smanjenja dodirne mete — polje ostaje na 52px, 44px je donja granica. Verzal je
+napušten: na prvom koraku se ponavljao osam puta i davao ekranu ton
+administrativnog obrasca.
+
+**Pitanje je glavni naslov ekrana.** „Kada putujete?" je `h2` (24 / 28 na
+desktopu); naziv proizvoda u zaglavlju je tih (`h4`). Ikonice aviona u zaglavlju
+nema — na to mesto ide logotip osiguravača.
+
+**Zemlja pre zone.** „Gde putujete?" se odgovara zemljom (polje sa pretragom i
+šest čestih odredišta), a zona se prikazuje kao **posledica** — „Zona pokrića:
+Svet". Korisnik ne zna da je Turska „Svet", a ne „Evropa", i baš ta greška
+izlazi na videlo tek pri šteti. Zone se biraju direktno samo za put kroz više
+zemalja, iza dugmeta ispod polja; izbor zone briše zemlju (`setZone`), jer više
+nije tačna. Zemlja i zona se menjaju samo zajedno (`setDestination`), a šema
+sačuvane ponude odbija par koji se ne slaže.
+
+**Fokus polja je neutralan, ne brend.** Generali crvena (`#C21B17`) i boja
+greške (`#C0392B`) su praktično ista nijansa; crveni okvir na fokusu čitao se
+kao greška. Crn okvir je proban i odbačen kao pretvrd. Polje u koje se kuca
+dobija srednje sivu ivicu (`ink4`) i mek oreol; crvena ostaje za izbor, glavnu
+akciju i grešku — greška zadržava crveni okvir i dok je polje u fokusu.
+
+**Ikonice samo kao znak kategorije.** Imaju ih izbori kod kojih slika brže od
+reči kaže o čemu je reč (ko putuje: jedna osoba / porodica); zone imaju svoje
+oznake (EU / SV / SAD). Ne stavljaju se uz polja za unos ni uz dugmad, osim
+strelice smera i kalendara koji najavljuje izbor datuma.
 
 **Placeholder samo kad razrešava nedoumicu.** „npr. Marko" ne razrešava ništa.
 `64 123 4567` uz telefon razrešava (da li se kuca vodeća nula), `MM/GG` uz karticu
@@ -312,7 +338,9 @@ Cena koja se **naplaćuje** mora da dolazi sa servera. Klijentska je informativn
   potvrdu pre zaduženja.
 - Šalje se **`destinationCountry`, ne zona.** Zona je klasifikacija osiguravača i
   ume da se promeni; klijent ne sme da razvrstava rizik. (`COUNTRIES[].zone` u
-  `domain/countries.ts` je privremeno tu.)
+  `domain/countries.ts` je privremeno tu.) UI već pita za zemlju
+  (`WizardState.destination`); zona bez zemlje ostaje samo za put kroz više
+  zemalja, i za taj slučaj ugovor mora da primi zonu.
 - Otkaz putovanja traži **drugi poziv** — zavisi od cene aranžmana, koja se unosi
   tek na drugom koraku.
 - U `iframe`-u je **sesija na kolačić mrtva** (blokada trećih strana). Token

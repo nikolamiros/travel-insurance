@@ -156,7 +156,8 @@ postoji kao varijanta, to znači da varijanta fali — dopuni temu, ne dopisuj
 ```tsx
 <Typography variant="h1">        // naslov ekrana (29 / 34 na desktopu)
 <Typography variant="amountLg">  // glavni iznos
-<Typography variant="sectionLabel">  // POČETAK OSIGURANJA
+<Typography variant="h2">        // pitanje koraka: Kada putujete? (24 / 28 na desktopu)
+<Typography variant="sectionLabel">  // Početak osiguranja
 ```
 
 Ranije je 32 mesta gazilo temu sirovim brojevima (`fontSize: 10, 11, 13, 19, 21…`),

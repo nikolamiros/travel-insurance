@@ -36,7 +36,7 @@ export type OutboundMessage =
 /** Poruke koje domaćin šalje aplikaciji. */
 export type InboundMessage = {
   type: `${typeof EMBED_CHANNEL}:init`
-  /** Akcentna boja domaćina, npr. `#B22F24`. */
+  /** Akcentna boja domaćina, npr. `#C21B17`. */
   accent?: string
   /** Podaci koje domaćin već zna o korisniku; popunjavaju formu unapred. */
   prefill?: { email?: string; phone?: string }

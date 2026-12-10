@@ -2,12 +2,13 @@ import { render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it } from 'vitest'
 import { App } from '@/App'
-import { MAX_DAYS, MULTI_ENTRY_DAY_OPTIONS, MULTI_ENTRY_MONTHS } from '@/domain/pricing'
+import { MAX_DAYS, MULTI_ENTRY_DAY_OPTIONS, MULTI_ENTRY_MONTHS, TARIFF } from '@/domain/pricing'
 import { TRIP_PURPOSES } from '@/domain/types'
 import { messages } from '@/shared/i18n/messages'
 import { addDays } from 'date-fns'
 import { today, toIso } from '@/domain/dates'
 import { streetsOf } from '@/domain/addresses'
+import { ZONE_NAMES, countryByCode } from '@/domain/countries'
 import { clearOffer, saveOffer } from './state/persistence'
 import { initialState, offerReducer, toRestorableOffer } from './state/offerReducer'
 import { STEPS } from './state/steps'
@@ -26,6 +27,23 @@ const setup = () => {
   return { user: userEvent.setup(), ...render(<App />) }
 }
 
+/** Ime iz šifarnika, ne iz testa — preimenovanje zemlje ne sme da obori test. */
+const countryName = (code: string) => countryByCode(code)?.name ?? code
+
+/** Brz izbor zemlje ispod polja, kao što bi ga većina korisnika i napravila. */
+const pickPopular = async (user: ReturnType<typeof userEvent.setup>, code: string) =>
+  user.click(
+    within(screen.getByRole('group', { name: t.popularLabel })).getByRole('button', {
+      name: countryName(code),
+    }),
+  )
+
+/** Zone su sklonjene iza dugmeta — biraju se samo za put kroz više zemalja. */
+const openZones = async (user: ReturnType<typeof userEvent.setup>) => {
+  await user.click(screen.getByRole('button', { name: t.multiCountryOpen }))
+  return screen.getByRole('radiogroup', { name: t.zoneLabel })
+}
+
 /** Izbor iz padajuće liste — otvori, pa klikni stavku po tekstu. */
 const pickFromList = async (
   user: ReturnType<typeof userEvent.setup>,
@@ -36,12 +54,8 @@ const pickFromList = async (
   await user.click(within(await screen.findByRole('listbox')).getByRole('option', { name: option }))
 }
 
-/**
- * Popunjava ono što prvi korak namerno **ne** pretpostavlja — datum, zonu i
- * svrhu. Pogrešna pretpostavka se kod ta tri polja ne vidi na ekranu nego tek
- * pri šteti, pa ih korisnik mora izabrati; test radi isto.
- */
-const fillBasics = async (user: ReturnType<typeof userEvent.setup>) => {
+/** Datum polaska i trajanje — prvi deo koraka, bez kog cena ne postoji. */
+const fillDates = async (user: ReturnType<typeof userEvent.setup>) => {
   // Klik po polju otvara kalendar; `fillBasics` se poziva jednom po prolasku
   // kroz korak, pa ponovni izbor datuma ne smeta.
   await user.click(screen.getByRole('textbox', { name: t.startLabel }))
@@ -57,9 +71,18 @@ const fillBasics = async (user: ReturnType<typeof userEvent.setup>) => {
       name: t.dayOption(7),
     }),
   )
+}
 
-  const zone = within(screen.getByRole('radiogroup', { name: t.zoneLabel })).getAllByRole('radio')[0]
-  if (zone && !(zone as HTMLInputElement).checked) await user.click(zone)
+/**
+ * Popunjava ono što prvi korak namerno **ne** pretpostavlja — datum, odredište i
+ * svrhu. Pogrešna pretpostavka se kod ta tri polja ne vidi na ekranu nego tek
+ * pri šteti, pa ih korisnik mora izabrati; test radi isto.
+ */
+const fillBasics = async (user: ReturnType<typeof userEvent.setup>) => {
+  await fillDates(user)
+
+  // Brz izbor se sklanja kad je zemlja već izabrana (povratak na korak).
+  if (screen.queryByRole('group', { name: t.popularLabel })) await pickPopular(user, 'GR')
 
   // Bez provere „da li je prazno": prazan MUI `Select` renderuje zero-width
   // space, koji `trim()` ne uklanja, pa svaka takva provera laže.
@@ -75,7 +98,7 @@ const fillBasics = async (user: ReturnType<typeof userEvent.setup>) => {
  */
 const clickNext = async (user: ReturnType<typeof userEvent.setup>, times = 1) => {
   for (let i = 0; i < times; i++) {
-    if (screen.queryByRole('radiogroup', { name: t.zoneLabel })) await fillBasics(user)
+    if (screen.queryByRole('combobox', { name: t.countryLabel })) await fillBasics(user)
 
     // Usidreno: opis Premium kartice sadrži „Sve iz Standarda".
     const plan = screen.queryByRole('radio', { name: /^Standard/ })
@@ -94,14 +117,109 @@ const clickNext = async (user: ReturnType<typeof userEvent.setup>, times = 1) =>
   }
 }
 
+describe('odredište se bira zemljom, a zona sledi iz nje', () => {
+  const summary = messages.summary
+  const aside = () => within(screen.getByRole('complementary'))
+  const countryField = () => screen.getByRole('combobox', { name: t.countryLabel })
+
+  beforeEach(() => {
+    clearOffer()
+  })
+
+  it('zemlja kreće neizabrana, a zone su sklonjene', () => {
+    setup()
+    expect(countryField()).toHaveValue('')
+    expect(screen.queryByRole('radiogroup', { name: t.zoneLabel })).not.toBeInTheDocument()
+    expect(screen.getByRole('button', { name: t.multiCountryOpen })).toHaveAttribute(
+      'aria-expanded',
+      'false',
+    )
+  })
+
+  it('izbor zemlje potvrđuje zonu i upisuje odredište u sažetak', async () => {
+    const { user } = setup()
+    await pickPopular(user, 'TR')
+
+    expect(countryField()).toHaveValue(countryName('TR'))
+    // Turska nije „Evropa" — baš ono što bi korisnik sa spiskom zona promašio.
+    expect(screen.getByText(t.coverageZone(ZONE_NAMES.world))).toBeInTheDocument()
+    expect(aside().getByText(`${countryName('TR')} · ${ZONE_NAMES.world}`)).toBeInTheDocument()
+    // Brz izbor bi sada samo ponovio polje.
+    expect(screen.queryByRole('group', { name: t.popularLabel })).not.toBeInTheDocument()
+  })
+
+  it('kucanje bez kvačica pronalazi zemlju', async () => {
+    const { user } = setup()
+    await user.type(countryField(), 'spanij')
+    await user.click(
+      within(await screen.findByRole('listbox')).getByRole('option', {
+        name: new RegExp(`^${countryName('ES')}`),
+      }),
+    )
+    expect(screen.getByText(t.coverageZone(ZONE_NAMES.eu))).toBeInTheDocument()
+  })
+
+  it('zemlja van šifarnika upućuje na izbor zone', async () => {
+    const { user } = setup()
+    await user.type(countryField(), 'Atlantida')
+    expect(await screen.findByText(t.searchEmpty)).toBeInTheDocument()
+  })
+
+  it('zona za put kroz više zemalja zamenjuje izabranu zemlju', async () => {
+    const { user } = setup()
+    await pickPopular(user, 'TR')
+    const group = await openZones(user)
+    await user.click(within(group).getAllByRole('radio')[0] as HTMLElement)
+
+    expect(countryField()).toHaveValue('')
+    expect(screen.queryByText(t.coverageZone(ZONE_NAMES.world))).not.toBeInTheDocument()
+    expect(aside().getByText(summary.zone)).toBeInTheDocument()
+    expect(aside().queryByText(summary.destination)).not.toBeInTheDocument()
+  })
+
+  it('odbijen pokušaj vodi do polja zemlje i vezuje poruku za njega', async () => {
+    const { user } = setup()
+    await fillDates(user)
+    await pickFromList(user, t.purposeLabel, t.purposes.tourist)
+
+    const next = screen.getAllByRole('button', { name: /Izračunaj/ })
+    await user.click(next[next.length - 1] as HTMLElement)
+
+    expect(countryField()).toHaveFocus()
+    expect(countryField()).toHaveAccessibleDescription(t.zoneRequired)
+  })
+
+  it('vraćena ponuda sa zonom bez zemlje prikazuje izabranu zonu', async () => {
+    saveOffer(
+      toRestorableOffer(
+        (
+          [
+            { type: 'setZone', zone: 'usa' },
+            { type: 'goToStep', index: STEPS.indexOf('cover') },
+          ] as const
+        ).reduce(offerReducer, initialState()),
+      ),
+    )
+    const user = userEvent.setup()
+    render(<App />)
+
+    const back = screen.getAllByRole('button', { name: /Nazad|Prethodni korak/ })
+    await user.click(back[back.length - 1] as HTMLElement)
+
+    // Da je panel zatvoren, izbor bi postojao samo u sažetku.
+    const group = screen.getByRole('radiogroup', { name: t.zoneLabel })
+    expect(within(group).getAllByRole('radio')[2]).toBeChecked()
+  })
+})
+
 describe('izbor opcija je pristupačan', () => {
   beforeEach(() => {
     clearOffer()
   })
 
-  it('zone su povezana radio grupa, a ne nezavisna dugmad', () => {
-    setup()
-    const group = screen.getByRole('radiogroup', { name: t.zoneLabel })
+  it('zone su povezana radio grupa, a ne nezavisna dugmad', async () => {
+    const { user } = setup()
+    const group = await openZones(user)
     const options = within(group).getAllByRole('radio')
 
     expect(options).toHaveLength(3)
@@ -112,7 +230,7 @@ describe('izbor opcija je pristupačan', () => {
 
   it('izbor zone menja označenu opciju', async () => {
     const { user } = setup()
-    const group = screen.getByRole('radiogroup', { name: t.zoneLabel })
+    const group = await openZones(user)
     const options = within(group).getAllByRole('radio')
 
     await user.click(options[2] as HTMLElement)
@@ -222,6 +340,30 @@ describe('validacija podataka ugovarača', () => {
     expect(screen.getByLabelText('JMBG')).toHaveAccessibleDescription(/nije ispravan/i)
   })
 
+  /*
+    Pravilo za JMBG zavisi od državljanstva, a promena državljanstva je ranije
+    proveravala samo sebe — poruka pravila za strance ostajala je i posle
+    povratka na „Srpsko", iako za domaći JMBG ne važi.
+  */
+  it('povratak na srpsko državljanstvo sklanja poruku pravila za strance', async () => {
+    const { user } = setup()
+    await clickNext(user, STEPS.indexOf('details'))
+    await clickNext(user)
+
+    const jmbg = () => screen.getByLabelText(messages.details.jmbg)
+    await user.click(screen.getByRole('radio', { name: messages.details.citizenships.foreign }))
+    await user.type(jmbg(), '0101990710016')
+    await waitFor(() =>
+      expect(jmbg()).toHaveAccessibleDescription(messages.validation.jmbgForeignSuffix),
+    )
+
+    await user.click(screen.getByRole('radio', { name: messages.details.citizenships.domestic }))
+    await waitFor(() =>
+      expect(screen.queryByText(messages.validation.jmbgForeignSuffix)).not.toBeInTheDocument(),
+    )
+    expect(jmbg()).not.toHaveAttribute('aria-invalid', 'true')
+  })
+
   it('sva polja adrese stoje na ekranu od početka, samo su nedostupna', async () => {
     const { user } = setup()
     await clickNext(user, STEPS.indexOf('details'))
@@ -306,6 +448,26 @@ describe('validacija podataka ugovarača', () => {
     expect(city.closest('[aria-hidden="true"]')).toBeNull()
   })
 
+  /*
+    Posle odbijenog pokušaja RHF gasi grešku polja čim ono postane ispravno, pa
+    se „prvo neispravno polje" menja sa svakim slovom. Fokus je ranije pratio tu
+    promenu: „Nikola" je završavalo kao „N" u imenu, „i" u prezimenu, „kol" u
+    mejlu.
+  */
+  it('kucanje posle odbijenog pokušaja ne seli fokus na sledeće polje', async () => {
+    const { user } = setup()
+    await clickNext(user, STEPS.indexOf('details'))
+    await clickNext(user)
+
+    const name = screen.getByLabelText(messages.details.name)
+    await waitFor(() => expect(name).toHaveFocus())
+
+    await user.keyboard('Nikola')
+    expect(name).toHaveValue('Nikola')
+    expect(name).toHaveFocus()
+    expect(screen.getByLabelText(messages.details.surname)).toHaveValue('')
+  })
+
   it('podaci ugovarača stižu u ponudu tek kad prođu proveru', async () => {
     const { user } = setup()
     await clickNext(user, STEPS.indexOf('details'))
@@ -352,10 +514,10 @@ describe('otkaz putovanja traži podatke o aranžmanu', () => {
     — pa je dodatak tada isključen. Zato se korak pokrića doseže preko sačuvane
     ponude sa dovoljno udaljenim datumom, istim putem kojim se ponuda i nastavlja.
   */
-  const resumeAtCover = () => {
+  const resumeAtCover = (daysUntilStart = 30) => {
     let state = initialState()
     for (const action of [
-      { type: 'setStartDate', iso: toIso(addDays(today(), 30)) },
+      { type: 'setStartDate', iso: toIso(addDays(today(), daysUntilStart)) },
       { type: 'goToStep', index: STEPS.indexOf('cover') },
     ] as const) {
       state = offerReducer(state, action)
@@ -370,6 +532,32 @@ describe('otkaz putovanja traži podatke o aranžmanu', () => {
     expect(screen.queryByLabelText(messages.extras.contractLabel)).not.toBeInTheDocument()
     await user.click(screen.getByRole('checkbox', { name: /Otkaz putovanja/i }))
     expect(screen.getByLabelText(messages.extras.contractLabel)).toBeInTheDocument()
+  })
+
+  /*
+    Doplata je udeo cene aranžmana, a ta se cena unosi tek posle izbora. Iznos 0
+    bi tvrdio da je dodatak besplatan.
+  */
+  it('pre unosa cene aranžmana kaže kako se doplata računa, a ne „+0 RSD"', () => {
+    resumeAtCover()
+    const rate = (TARIFF.cancellationRate * 100).toLocaleString('sr-RS')
+
+    expect(screen.getByText(messages.extras.cancellationRate(rate))).toBeInTheDocument()
+    expect(screen.queryByText(/^\+0 RSD$/)).not.toBeInTheDocument()
+  })
+
+  it('nedostupan dodatak ne nosi cenu, a razlog ostaje napisan', () => {
+    resumeAtCover(TARIFF.cancellationMinLeadDays - 1)
+    const rate = (TARIFF.cancellationRate * 100).toLocaleString('sr-RS')
+
+    expect(screen.getByRole('checkbox', { name: /Otkaz putovanja/i })).toBeDisabled()
+    expect(screen.queryByText(messages.extras.cancellationRate(rate))).not.toBeInTheDocument()
+    expect(screen.queryByText(/^\+.*RSD$/)).not.toBeInTheDocument()
+    expect(
+      screen.getByText(
+        messages.extras.cancellationUnavailableTooLate(TARIFF.cancellationMinLeadDays),
+      ),
+    ).toBeInTheDocument()
   })
 
   it('ne pušta dalje dok aranžman nije popunjen', async () => {
@@ -418,6 +606,52 @@ describe('napredak', () => {
   })
 })
 
+describe('prvi korak ne tvrdi ono što još nije izabrano', () => {
+  beforeEach(() => {
+    clearOffer()
+  })
+
+  it('kraj pokrića se ne najavljuje dok trajanje nije izabrano', async () => {
+    const { user } = setup()
+    const coverageUntil = new RegExp(`^${t.coverageUntil('')}`)
+
+    await user.click(screen.getByRole('textbox', { name: t.startLabel }))
+    const dialog = await screen.findByRole('dialog')
+    const days = within(dialog)
+      .getAllByRole('gridcell')
+      .filter((day) => day.getAttribute('aria-disabled') !== 'true' && !day.hasAttribute('disabled'))
+    await user.click(days[days.length - 1] as HTMLElement)
+
+    expect(screen.queryByText(coverageUntil)).not.toBeInTheDocument()
+
+    await user.click(
+      within(screen.getByRole('group', { name: t.durationLabel })).getByRole('button', {
+        name: t.dayOption(7),
+      }),
+    )
+    expect(screen.getByText(coverageUntil)).toBeInTheDocument()
+  })
+
+  /*
+    Paket se bira tek na drugom koraku. Iznos po putniku pre toga bi bio
+    izračunat iz zamenske vrednosti, ne iz izbora korisnika.
+  */
+  it('ne prikazuje iznos po putniku dok paket nije izabran', async () => {
+    const { user } = setup()
+    const ageRow = () => screen.getByText(messages.travelers.ageGroupLabel).parentElement as HTMLElement
+
+    expect(within(ageRow()).queryByText(/RSD$/)).not.toBeInTheDocument()
+
+    await clickNext(user)
+    await user.click(screen.getByRole('radio', { name: /^Standard/ }))
+    const back = screen.getAllByRole('button', { name: /Nazad|Prethodni korak/ })
+    await user.click(back[back.length - 1] as HTMLElement)
+
+    // Kad paket postoji, iznos je tačan i vraća se.
+    expect(within(ageRow()).getByText(/RSD$/)).toBeInTheDocument()
+  })
+})
+
 describe('sažetak prikazuje samo odlučeno', () => {
   const summary = messages.summary
 
@@ -441,7 +675,13 @@ describe('sažetak prikazuje samo odlučeno', () => {
     setup()
 
     // Ništa od onoga što menja pokriće nije pretpostavljeno.
-    for (const label of [summary.period, summary.zone, summary.purpose, summary.plan]) {
+    for (const label of [
+      summary.period,
+      summary.destination,
+      summary.zone,
+      summary.purpose,
+      summary.plan,
+    ]) {
       expect(aside().queryByText(label)).not.toBeInTheDocument()
     }
     // Ni njihove posledice — otkaz i popust prate cenu.
@@ -458,20 +698,8 @@ describe('sažetak prikazuje samo odlučeno', () => {
     const { user } = setup()
 
     // Sve osim svrhe — da prvo neizabrano polje bude padajuća lista.
-    await user.click(screen.getByRole('textbox', { name: t.startLabel }))
-    const dialog = await screen.findByRole('dialog')
-    const days = within(dialog)
-      .getAllByRole('gridcell')
-      .filter((day) => day.getAttribute('aria-disabled') !== 'true' && !day.hasAttribute('disabled'))
-    await user.click(days[days.length - 1] as HTMLElement)
-    await user.click(
-      within(screen.getByRole('group', { name: t.durationLabel })).getByRole('button', {
-        name: t.dayOption(7),
-      }),
-    )
-    await user.click(
-      within(screen.getByRole('radiogroup', { name: t.zoneLabel })).getAllByRole('radio')[0] as HTMLElement,
-    )
+    await fillDates(user)
+    await pickPopular(user, 'GR')
 
     const next = screen.getAllByRole('button', { name: /Izračunaj/ })
     await user.click(next[next.length - 1] as HTMLElement)
@@ -497,9 +725,8 @@ describe('sažetak prikazuje samo odlučeno', () => {
       expect(screen.getByText(message)).toBeInTheDocument()
     }
 
-    // Fokus ide na prvo po redosledu na ekranu — datum, ne zonu.
-    const zone = within(screen.getByRole('radiogroup', { name: t.zoneLabel })).getAllByRole('radio')
-    expect(zone[0]).not.toHaveFocus()
+    // Fokus ide na prvo po redosledu na ekranu — datum, ne odredište.
+    expect(screen.getByRole('combobox', { name: t.countryLabel })).not.toHaveFocus()
   })
 
   it('umesto cene najavljuje kada se računa, umesto da ostavi prazno', async () => {

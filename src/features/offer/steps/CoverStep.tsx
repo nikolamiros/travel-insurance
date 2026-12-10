@@ -45,7 +45,7 @@ export function CoverStep() {
         Naslov postoji i iznad dodatnih pokrića, a nedostajao je iznad paketa —
         korak je počinjao karticama bez pitanja na koje odgovaraju.
       */}
-      <Typography variant="h3">{t.title}</Typography>
+      <Typography variant="h2">{t.title}</Typography>
 
       <FormControl error={planError} id={PLAN_FIELD_ID}>
         <FormLabel id="plan-label" sx={visuallyHidden}>
@@ -122,6 +122,8 @@ export function CoverStep() {
                                 // rezervisan za stanje izbora.
                                 fontWeight: 700,
                                 color: premium ? 'inherit' : 'text.primary',
+                                // „150.000" i „EUR" u dva reda čitaju se kao dva podatka.
+                                whiteSpace: 'nowrap',
                               }}
                             >
                               {TARIFF.sumInsuredEur[plan].toLocaleString('sr-RS')} EUR
@@ -324,7 +326,7 @@ export function CoverStep() {
 
       {/* Dodatna pokrića dele korak sa nivoom — oba su „Obračun premije". */}
       <Stack spacing={2} sx={{ pt: 2 }}>
-        <Typography variant="h3">{messages.extras.title}</Typography>
+        <Typography variant="h2">{messages.extras.title}</Typography>
         <ExtrasStep />
       </Stack>
     </Stack>

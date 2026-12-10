@@ -10,7 +10,32 @@ import {
   tint,
   DESKTOP_BREAKPOINT,
   LINE_HEIGHT_PROSE,
+  LIST_POPUP_GAP,
+  LIST_POPUP_MAX_HEIGHT,
 } from './tokens'
+
+/*
+  Jedan izgled za sve padajuće liste — izbor iz `Dropdown`-a (MUI `Menu`) i
+  pretragu zemalja (`Autocomplete`). Tema gasi senku na `Paper`-u, pa je lista
+  zemalja bila ravna bela površina preko bele kartice: delovala je kao deo
+  strane koji se pokvario, a ne kao nešto što lebdi iznad nje.
+*/
+const listPopup = {
+  border: `1px solid ${palette.lineMedium}`,
+  borderRadius: radius.field,
+  boxShadow: shadows.pop,
+}
+
+const listOption = {
+  minHeight: 48,
+  borderRadius: radius.field - 4,
+  padding: '12px',
+}
+
+const listOptionActive = { backgroundColor: palette.muted }
+
+// Izabrana stavka je istaknuta podlogom i težinom, ne samo bojom (WCAG 1.4.1).
+const listOptionSelected = { backgroundColor: tint.bg, fontWeight: 600 }
 
 /**
  * MUI se ovde koristi zbog ponašanja i pristupačnosti, ne zbog izgleda.
@@ -114,11 +139,25 @@ function outlinedFieldStates(outlineClass: string) {
     fontSize: 16,
     [`& .${outlineClass}`]: { borderWidth: 1.5, borderColor: palette.lineStrong },
     [`&&:hover .${outlineClass}`]: { borderColor: tint.line },
-    [`&&.Mui-focused .${outlineClass}`]: { borderWidth: 1.5, borderColor: palette.accent },
+    /*
+      Fokus je neutralan, ne brend: Generali crvena i boja greške su skoro ista
+      nijansa, pa je polje u kom se kuca izgledalo kao polje sa greškom. Crn
+      okvir je bio pretvrd za polje u kom korisnik provodi najviše vremena —
+      srednje siva ivica (3:1 prema podlozi, WCAG 1.4.11) i mek oreol kažu
+      „ovde se kuca" bez naglaska.
+    */
+    [`&&.Mui-focused .${outlineClass}`]: { borderWidth: 1.5, borderColor: palette.ink4 },
+    '&.Mui-focused': { boxShadow: `0 0 0 4px ${palette.muted}` },
+    transition: 'box-shadow .15s ease',
     // Jedan stepen tiše od aktivnog polja — dovoljno da se povuče, a da i dalje
     // izgleda kao polje, a ne kao nedovršen element.
     [`&&.Mui-disabled .${outlineClass}`]: { borderColor: palette.lineMedium },
     '&.Mui-disabled': { backgroundColor: palette.surfaceSubtle },
+    /*
+      Greška nadjačava i prelaz mišem i fokus: pravila iznad su jača od MUI-jevog
+      za grešku, pa je polje sa greškom gubilo crveni okvir baš dok se ispravlja.
+    */
+    [`&&&.Mui-error .${outlineClass}`]: { borderColor: palette.danger },
   }
 }
 
@@ -183,8 +222,18 @@ export const theme = createTheme({
       letterSpacing: '-0.032em',
       [`@media (min-width:${DESKTOP_BREAKPOINT}px)`]: { fontSize: 34 },
     },
-    /** Naziv proizvoda u zaglavlju. */
-    h2: { fontSize: 23, fontWeight: 700, lineHeight: 1.15, letterSpacing: '-0.035em' },
+    /**
+     * Pitanje koraka — „Kada putujete?", „Izaberite nivo pokrića". Najveći tekst
+     * na ekranu posle iznosa: obrazac vodi razgovor, pa pitanje nosi hijerarhiju,
+     * a ne naziv aplikacije u zaglavlju.
+     */
+    h2: {
+      fontSize: 24,
+      fontWeight: 700,
+      lineHeight: 1.12,
+      letterSpacing: '-0.035em',
+      [`@media (min-width:${DESKTOP_BREAKPOINT}px)`]: { fontSize: 28 },
+    },
     /** Naslov kartice ili modala — naziv paketa, naslov lista za plaćanje. */
     h3: { fontSize: 21, fontWeight: 700, lineHeight: 1.15, letterSpacing: '-0.025em' },
     /** Naslov reda u listi izbora — naziv zone, naziv dodatka. */
@@ -211,12 +260,18 @@ export const theme = createTheme({
     body2: { fontSize: 14, lineHeight: 1.2, letterSpacing: '-0.01em' },
     caption: { fontSize: 12, lineHeight: 1.25, letterSpacing: '-0.005em' },
 
+    /*
+      Oznaka grupe kontrola, u rečeničnom obliku. Verzal sa razmaknutim slovima
+      je na prvom koraku stajao osam puta i davao ekranu ton administrativnog
+      obrasca; uz to se „POČETAK OSIGURANJA" i „STAROSNA GRUPA" na 12px čitaju
+      teže od istih reči malim slovima, a kvačice na Č i Š se gube. Od lebdeće oznake polja se i dalje razlikuje
+      položajem (iznad grupe, ne u okviru) i debljinom.
+    */
     sectionLabel: {
-      fontSize: 12,
+      fontSize: 13,
       fontWeight: 600,
       lineHeight: 1.25,
-      letterSpacing: '0.06em',
-      textTransform: 'uppercase',
+      letterSpacing: '-0.01em',
     },
     /**
      * Iznosi imaju tri nivoa umesto slobodne veličine po pozivu.
@@ -269,6 +324,13 @@ export const theme = createTheme({
           h2: 'h2',
           h3: 'h3',
           h4: 'h4',
+          /*
+            MUI ih podrazumevano renderuje kao `<h6>`, pa je svaki opis ispod
+            kartice bio naslov — čitač ekrana je u spisku naslova nudio desetine
+            redova poput „Sve zemlje osim SAD, Kanade i Japana".
+          */
+          subtitle1: 'p',
+          subtitle2: 'p',
           sectionLabel: 'span',
           amountLg: 'p',
           amountMd: 'p',
@@ -406,7 +468,7 @@ export const theme = createTheme({
           fontSize: 16,
           color: palette.ink4,
           transform: 'translate(16px, 15px) scale(1)',
-          '&.Mui-focused': { color: palette.accent },
+          '&.Mui-focused': { color: palette.ink3 },
           '&.Mui-error': { color: palette.danger },
           '&.Mui-disabled': { color: palette.ink5 },
           '&.MuiInputLabel-shrink': {
@@ -436,10 +498,32 @@ export const theme = createTheme({
     MuiMenu: {
       styleOverrides: {
         paper: {
+          ...listPopup,
+          marginTop: LIST_POPUP_GAP,
           // Meni živi u portalu, pa sam po sebi ne zna za širinu ekrana.
           maxWidth: 'calc(100vw - 32px)',
-          borderRadius: radius.field,
         },
+        list: { padding: 6 },
+      },
+    },
+
+    MuiAutocomplete: {
+      styleOverrides: {
+        // Margina sa obe strane: razmak važi i kad lista mora da se otvori iznad.
+        paper: { ...listPopup, margin: `${LIST_POPUP_GAP}px 0` },
+        listbox: {
+          padding: 6,
+          maxHeight: `min(40vh, ${LIST_POPUP_MAX_HEIGHT}px)`,
+          /*
+            MUI stilove stavke piše ugnežđeno u listi, pa ih nadjačava samo
+            pravilo iste dubine — `option` ključ u temi bi tiho izgubio.
+          */
+          '& .MuiAutocomplete-option': listOption,
+          '& .MuiAutocomplete-option.Mui-focused': listOptionActive,
+          '& .MuiAutocomplete-option[aria-selected="true"], & .MuiAutocomplete-option[aria-selected="true"].Mui-focused':
+            listOptionSelected,
+        },
+        noOptions: { padding: '14px 16px', color: palette.ink3, lineHeight: LINE_HEIGHT_PROSE },
       },
     },
 
@@ -449,9 +533,10 @@ export const theme = createTheme({
           whiteSpace: 'normal',
           lineHeight: LINE_HEIGHT_PROSE,
           // 48px je najmanja udobna dodirna meta; duže stavke rastu preko toga.
-          minHeight: 48,
-          paddingTop: 12,
-          paddingBottom: 12,
+          ...listOption,
+          '&:hover, &.Mui-focusVisible': listOptionActive,
+          '&.Mui-selected, &.Mui-selected:hover, &.Mui-selected.Mui-focusVisible':
+            listOptionSelected,
         },
       },
     },
@@ -573,6 +658,12 @@ export const theme = createTheme({
         root: {
           backgroundColor: alpha('#101012', 0.45),
           backdropFilter: 'blur(3px)',
+          /*
+            Zamućenje je za dijaloge i donji list. Padajuća lista (`Menu`) koristi
+            nevidljivu pozadinu samo da uhvati klik van liste — bez ovoga je
+            običan izbor svrhe putovanja zamućivao celu stranu.
+          */
+          '&.MuiBackdrop-invisible': { backgroundColor: 'transparent', backdropFilter: 'none' },
         },
       },
     },

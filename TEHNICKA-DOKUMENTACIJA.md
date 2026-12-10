@@ -152,7 +152,7 @@ Bez te razlike prikaz ne može da bude iskren — sažetak bi tvrdio „Nivo pok
 Standard" na koraku gde to pitanje još nije postavljeno.
 
 Trenutno su `null` (odnosno `''` za trajanje): `startDate`, `days`, `zone`,
-`tripPurpose`, `plan`.
+`destination`, `tripPurpose`, `plan`.
 
 **Kriterijum koji određuje šta sme da ima podrazumevanu vrednost:**
 
@@ -300,8 +300,10 @@ Tema u `shared/theme/` potpuno potiskuje Material podrazumevane vrednosti.
 - **Cela tipografska skala je u temi.** Ako treba veličina koje nema kao
   varijanta — dopuni temu, ne dopisuj `fontSize` u `sx`. Ranije je 32 mesta
   gazilo temu sirovim brojevima, pa skala nije značila ništa.
-- **Verzal = naslov sekcije, lebdeća oznaka = polje.** Polja nose oznaku u sebi
-  koja se na fokus penje na okvir; `SectionLabel` ostaje za naslove grupa.
+- **Oznaka grupe iznad, lebdeća oznaka u polju.** Polja nose oznaku u sebi
+  koja se na fokus penje na okvir; `SectionLabel` (rečenični oblik, bez verzala)
+  ostaje za naslove grupa.
+- **Ikonice samo kao znak kategorije** (ko putuje), nikad uz polja i dugmad.
 - **Stanje se nikad ne saopštava samo bojom** (WCAG 1.4.1) — završen korak nosi
   kvačicu, izabrana kartica nosi oznaku „Izabrano".
 - **Jedan hover u celoj aplikaciji** — isti topli nagoveštaj svuda.

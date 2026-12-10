@@ -1,4 +1,4 @@
-import { ZONE_NAMES } from '@/domain/countries'
+import { ZONE_NAMES, countryByCode } from '@/domain/countries'
 import { formatRange } from '@/domain/dates'
 import { TARIFF, isCancellationAvailable, promoDiscountRate } from '@/domain/pricing'
 import { messages } from '@/shared/i18n/messages'
@@ -47,7 +47,7 @@ export function buildSummaryRows(state: WizardState, startDate: Date, endDate: D
     ...(state.startDate && state.days !== ''
       ? [{ key: 'period', label: t.period, value: formatRange(startDate, endDate) }]
       : []),
-    ...(state.zone ? [{ key: 'zone', label: t.zone, value: ZONE_NAMES[state.zone] }] : []),
+    ...destinationRows(state),
     { key: 'packageType', label: t.packageType, value: dates.packages[state.packageType].label },
     { key: 'travelers', label: t.travelers, value: travelersValue },
     ...(state.tripPurpose
@@ -79,4 +79,22 @@ export function buildSummaryRows(state: WizardState, startDate: Date, endDate: D
       value: promoRate > 0 ? t.discountWithPromo(Math.round(promoRate * 100)) : t.discountValue,
     },
   ]
+}
+
+/**
+ * Zemlja sa zonom koju određuje („Austrija · Evropa") — zona ostaje vidljiva
+ * jer od nje zavisi pokriće. Bez zemlje (više zemalja) stoji sama zona.
+ */
+function destinationRows(state: WizardState): SummaryRow[] {
+  if (!state.zone) return []
+  const country = state.destination ? countryByCode(state.destination) : undefined
+  return country
+    ? [
+        {
+          key: 'destination',
+          label: t.destination,
+          value: `${country.name} · ${ZONE_NAMES[state.zone]}`,
+        },
+      ]
+    : [{ key: 'zone', label: t.zone, value: ZONE_NAMES[state.zone] }]
 }

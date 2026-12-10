@@ -63,6 +63,20 @@ export const COUNTRIES: readonly Country[] = [
   { code: 'JP', name: 'Japan', zone: 'usa' },
 ]
 
+/** Šifre iz šifarnika — za proveru sačuvane ponude. */
+export const COUNTRY_CODES: readonly string[] = COUNTRIES.map((country) => country.code)
+
+export function countryByCode(code: string): Country | undefined {
+  return COUNTRIES.find((country) => country.code === code)
+}
+
+/**
+ * Brz izbor ispod polja: odredišta koja se iz Srbije najčešće biraju leti i za
+ * praznike. Spisak je pretpostavka dok ne stignu podaci o prodaji — tada ga
+ * određuje servis, ne kod.
+ */
+export const POPULAR_COUNTRY_CODES: readonly string[] = ['GR', 'ME', 'TR', 'IT', 'EG', 'AT']
+
 export const ZONE_NAMES: Record<Zone, string> = {
   eu: 'Evropa',
   world: 'Svet',
@@ -81,17 +95,18 @@ export const ZONE_DESCRIPTIONS: Record<Zone, string> = {
   usa: 'Uključuje SAD, Kanadu i Japan',
 }
 
-
-
-/** Pretraga zemalja po imenu ili ISO kodu. Prazan upit vraća prazan rezultat. */
-export function searchCountries(query: string, limit = 6): Country[] {
+/**
+ * Zemlje za upit, najbolji pogodak prvi: tačan ISO kod, pa ime koje počinje
+ * upitom, pa ime koje ga sadrži — bez obzira na kvačice. Prazan upit vraća ceo
+ * šifarnik po azbučnom redu, jer je to spisak koji polje nudi pre kucanja.
+ */
+export function findCountries(query: string): Country[] {
   const q = fold(query.trim())
-  if (q.length < 2) return []
+  if (q === '') return [...COUNTRIES].sort((a, b) => a.name.localeCompare(b.name, 'sr'))
 
   const scored = COUNTRIES.map((country) => {
     const name = fold(country.name)
-    const code = country.code.toLowerCase()
-    if (code === q) return { country, score: 0 }
+    if (country.code.toLowerCase() === q) return { country, score: 0 }
     if (name.startsWith(q)) return { country, score: 1 }
     if (name.includes(q)) return { country, score: 2 }
     return null
@@ -99,6 +114,11 @@ export function searchCountries(query: string, limit = 6): Country[] {
 
   return scored
     .sort((a, b) => a.score - b.score || a.country.name.localeCompare(b.country.name, 'sr'))
-    .slice(0, limit)
     .map((x) => x.country)
+}
+
+/** Kratka lista predloga: upit kraći od dva znaka još ne govori ništa. */
+export function searchCountries(query: string, limit = 6): Country[] {
+  if (fold(query.trim()).length < 2) return []
+  return findCountries(query).slice(0, limit)
 }

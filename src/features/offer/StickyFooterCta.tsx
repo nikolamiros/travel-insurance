@@ -4,7 +4,7 @@ import Stack from '@mui/material/Stack'
 import Typography from '@mui/material/Typography'
 import { ChevronLeft, ChevronRight } from 'lucide-react'
 
-import { formatAmount } from '@/domain/money'
+import { AnimatedAmount } from '@/shared/components/AnimatedAmount'
 import { messages } from '@/shared/i18n/messages'
 import { useOffer } from './state/OfferProvider'
 import { planName } from './summary'
@@ -53,7 +53,9 @@ export function StickyFooterCta({
             {planName(state.plan)}, {messages.summary.totalWithTax.toLowerCase()}
           </Typography>
           <Box sx={{ flex: 1 }} />
-          <Typography variant="amountMd">{formatAmount(offer.total)}</Typography>
+          <Typography variant="amountMd">
+            <AnimatedAmount value={offer.total} />
+          </Typography>
           <Typography variant="subtitle2" sx={{ color: 'ink.4' }}>
             {messages.app.currency}
           </Typography>

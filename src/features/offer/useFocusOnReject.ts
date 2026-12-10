@@ -1,4 +1,4 @@
-import { useEffect } from 'react'
+import { useEffect, useEffectEvent } from 'react'
 import { useOffer } from './state/OfferProvider'
 
 /**
@@ -18,12 +18,24 @@ export function useFocusOnReject(selector: string | null): void {
   const { state } = useOffer()
   const { showErrors, rejectedAttempts } = state
 
-  useEffect(() => {
-    if (!showErrors || !selector) return
+  // Čita poslednji `selector`, ali njegova promena sama ne pokreće odvođenje.
+  const goToField = useEffectEvent(() => {
+    if (!selector) return
     const field = document.querySelector<HTMLElement>(selector)
     field?.scrollIntoView?.({ behavior: 'smooth', block: 'center' })
     focusTargetIn(field)?.focus({ preventScroll: true })
-  }, [showErrors, rejectedAttempts, selector])
+  })
+
+  /*
+    Okidač je **novi odbijen pokušaj**, ne promena prvog neispravnog polja. Na
+    koraku ugovarača RHF gasi grešku polja čim ono postane ispravno, pa se prvo
+    neispravno polje menja sa svakim slovom — dok je `selector` bio okidač,
+    fokus je bežao u sledeće polje usred kucanja („Nikola" → „N" u imenu, „i" u
+    prezimenu, „kol" u mejlu).
+  */
+  useEffect(() => {
+    if (showErrors) goToField()
+  }, [showErrors, rejectedAttempts])
 }
 
 /**
@@ -38,8 +50,8 @@ export function useFocusOnReject(selector: string | null): void {
  * Kod trajanja osiguranja nema nijednog `input`-a (preklopna dugmad), pa se bez
  * ovog reda prvenstva fokus nije ni pomerao.
  *
- * Redosled je po prvenstvu, ne po mestu u dokumentu: `input` prvi da bi kod zone
- * pobedila prva radio kartica, a ne dugme za pretragu zemalja iznad nje.
+ * Redosled je po prvenstvu, ne po mestu u dokumentu: `input` prvi da bi kod
+ * odredišta pobedilo polje zemlje, a ne dugme koje otvara izbor zone.
  */
 function focusTargetIn(field: HTMLElement | null): HTMLElement | null {
   if (!field) return null

@@ -54,7 +54,7 @@ interface SectionProps {
 function Section({ title, children }: SectionProps) {
   return (
     <Stack spacing={2}>
-      <Typography variant="h3">{title}</Typography>
+      <Typography variant="h2">{title}</Typography>
       {children}
     </Stack>
   )

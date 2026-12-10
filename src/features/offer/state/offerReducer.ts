@@ -1,4 +1,5 @@
 import { daysUntil, fromIso } from '@/domain/dates'
+import { countryByCode } from '@/domain/countries'
 import {
   CHILD_AGE_BAND,
   FAMILY_LIMITS,
@@ -46,6 +47,12 @@ export interface WizardState {
   readonly days: number | ''
   readonly customDays: boolean
   readonly tripType: TripType
+  /**
+   * Zemlja putovanja (ISO kod). Kad je izabrana, ona određuje `zone` — korisnik
+   * ne mora da zna kako osiguravač razvrstava zemlje. `null` uz izabranu zonu
+   * znači putovanje kroz više zemalja: tada se bira sama zona.
+   */
+  readonly destination: string | null
   readonly zone: Zone | null
   readonly packageType: PackageType
   readonly travelers: readonly Traveler[]
@@ -97,6 +104,7 @@ export function initialState(): WizardState {
     days: '',
     customDays: false,
     tripType: 'single',
+    destination: null,
     zone: null,
     packageType: 'individual',
     travelers: [newTraveler('adult')],
@@ -142,6 +150,8 @@ export type WizardAction =
   | { type: 'setDays'; days: number | ''; custom?: boolean }
   | { type: 'toggleCustomDays' }
   | { type: 'setTripType'; tripType: TripType }
+  | { type: 'setDestination'; code: string }
+  | { type: 'clearDestination' }
   | { type: 'setZone'; zone: Zone }
   | { type: 'setPackageType'; packageType: PackageType }
   | { type: 'setTripPurpose'; purpose: TripPurpose }
@@ -171,6 +181,7 @@ export function toRestorableOffer(state: WizardState): RestorableOffer {
     days: state.days,
     customDays: state.customDays,
     tripType: state.tripType,
+    destination: state.destination,
     zone: state.zone,
     packageType: state.packageType,
     travelers: state.travelers,
@@ -321,8 +332,20 @@ function reduce(state: WizardState, action: WizardAction): WizardState {
         customDays: action.tripType === 'multi' ? false : state.customDays,
       }
 
+    case 'setDestination': {
+      const country = countryByCode(action.code)
+      if (!country) return state
+      // Zona stiže iz šifarnika, zajedno sa zemljom — dva izbora ne mogu da se raziđu.
+      return { ...state, destination: country.code, zone: country.zone }
+    }
+
+    case 'clearDestination':
+      // Brisanjem zemlje nestaje i zona koju je ona odredila: „nije izabrano".
+      return { ...state, destination: null, zone: null }
+
     case 'setZone':
-      return { ...state, zone: action.zone }
+      // Zona izabrana ručno važi za više zemalja, pa jedna zemlja više ne stoji.
+      return { ...state, zone: action.zone, destination: null }
 
     case 'setPackageType':
       return {

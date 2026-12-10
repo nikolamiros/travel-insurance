@@ -2,11 +2,12 @@ import Box from '@mui/material/Box'
 import Link from '@mui/material/Link'
 import Stack from '@mui/material/Stack'
 import Typography from '@mui/material/Typography'
-import { Check, Plane } from 'lucide-react'
+import { Check } from 'lucide-react'
 
 import { formatAmount } from '@/domain/money'
 import { messages } from '@/shared/i18n/messages'
 import { StepRail } from '@/shared/components/StepRail'
+import { BrandLockup } from '@/shared/components/BrandLockup'
 import { phaseProgress, progressIndex } from './state/steps'
 import { useOffer } from './state/OfferProvider'
 
@@ -33,18 +34,16 @@ export function MobileHeader({ showPrice }: { showPrice: boolean }) {
       }}
     >
       <Stack direction="row" sx={[{ alignItems: 'center', gap: 1.5 }, { minHeight: 30 }]}>
-        <Box sx={{ color: 'primary.main', display: 'flex' }}>
-          <Plane size={21} strokeWidth={1.9} />
-        </Box>
         {/*
           Bez imena faze ispod naslova: traka odmah ispod već označava tekući
           korak, pa je red bio drugi zapis iste stvari — a od tri sitna reda u
           lepljivom zaglavlju se ni naslov nije čitao. Zaglavlje je time i niže,
           što na telefonu vredi više od ponovljenog podatka.
         */}
-        <Typography variant="subtitle1" sx={{ flex: 1, minWidth: 0, fontSize: 18, fontWeight: 700 }}>
-          {messages.app.title}
-        </Typography>
+        {/* Kad zaglavlje nosi cenu, na 360px ne staju i znak, i naziv, i iznos. */}
+        <Box sx={{ flex: 1, minWidth: 0 }}>
+          <BrandLockup logoHeight={18} showTitle={!showPrice} />
+        </Box>
         {showPrice && (
           <Box sx={{ textAlign: 'right' }}>
             <Typography variant="amountSm" sx={{ color: 'primary.main' }}>
@@ -84,11 +83,13 @@ export function DesktopHeader() {
         display: { xs: 'none', md: 'flex' },
       }}
     >
+      {/*
+        Znak osiguravača umesto ikonice aviona — avion je bio ilustracija iz
+        biblioteke, ne brend. Naziv proizvoda stoji tiho uz znak: glavni naslov
+        ekrana je pitanje („Kada putujete?"), ne ime aplikacije.
+      */}
       <Stack direction="row" sx={{ alignItems: 'center', gap: 1.375 }}>
-        <Box sx={{ color: 'primary.main', display: 'flex' }}>
-          <Plane size={26} strokeWidth={1.9} />
-        </Box>
-        <Typography variant="h2">{messages.app.title}</Typography>
+        <BrandLockup logoHeight={24} />
         <Box sx={{ flex: 1 }} />
         <Link
           href={`tel:${messages.app.assistancePhone.replace(/\s/g, '')}`}

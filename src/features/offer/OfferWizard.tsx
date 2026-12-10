@@ -103,7 +103,7 @@ export function OfferWizard() {
           severity="info"
           icon={false}
           action={
-            <Stack direction="row" sx={{ gap: 0.5 }}>
+            <Stack direction="row" sx={{ gap: 0.5, whiteSpace: 'nowrap' }}>
               <Button size="small" onClick={() => dispatch({ type: 'dismissResume' })}>
                 {messages.resume.dismiss}
               </Button>
@@ -123,7 +123,19 @@ export function OfferWizard() {
             borderBottom: '1px solid',
             borderColor: 'tint.line',
             animation: `drop .3s ${theme.easing.standard} both`,
-            '& .MuiAlert-action': { alignItems: 'center', pt: 0 },
+            /*
+              Na telefonu poruka i dva dugmeta ne staju u red: tekst se gurao u
+              uzan stubac, a „Počnite iznova" se lomilo na dva reda. Dugmad zato
+              silaze ispod poruke; na širem ekranu ostaju desno.
+            */
+            flexWrap: { xs: 'wrap', sm: 'nowrap' },
+            '& .MuiAlert-message': { pb: { xs: 0, sm: 1 } },
+            '& .MuiAlert-action': {
+              alignItems: 'center',
+              pt: 0,
+              ml: { xs: -0.75, sm: 'auto' },
+              pl: { xs: 0, sm: 2 },
+            },
           })}
         >
           {messages.resume.text}
@@ -180,7 +192,13 @@ export function OfferWizard() {
           )}
         </Box>
 
-        {phaseOf(state.stepIndex) === 0 && <TrustStrip />}
+        {/*
+          Na telefonu nema bočnog sažetka, pa poverenje i kontakt stoje ispod
+          sadržaja na oba koraka ponude. Korak 2 je ranije imao sopstvenu karticu
+          sa istim stavkama, drugačijeg izgleda, koja se na desktopu ponavljala
+          pored sažetka.
+        */}
+        {phaseOf(state.stepIndex) <= 1 && <TrustStrip />}
       </Stack>
 
       {!isDone && (
@@ -244,7 +262,7 @@ function StepContent({
   }
 }
 
-/** Poverenje i kontakt — prikazuje se samo na prvim koracima, na telefonu. */
+/** Poverenje i kontakt — samo na telefonu, na koracima ponude (1 i 2). */
 function TrustStrip() {
   return (
     <Stack spacing={1.75} sx={{ mt: 'auto', pt: 4, display: { xs: 'flex', md: 'none' } }}>
@@ -306,4 +324,3 @@ function sheetTitle(kind: string | null): string {
   if (kind === 'redirect') return messages.sheet.redirect.title
   return messages.sheet.card.title
 }
-

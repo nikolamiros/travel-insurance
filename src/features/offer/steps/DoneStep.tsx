@@ -63,7 +63,8 @@ export function DoneStep({ policyNumber }: { policyNumber: string }) {
       </Box>
 
       <Stack spacing={1}>
-        <Typography variant="h1">
+        {/* Vizuelno najveći naslov, ali `h2` u strukturi: `h1` je naziv proizvoda u zaglavlju. */}
+        <Typography variant="h1" component="h2">
           {t.title}
         </Typography>
         <Typography variant="body1" sx={{ color: 'ink.3' }}>

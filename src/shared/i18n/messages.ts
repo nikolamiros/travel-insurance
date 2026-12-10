@@ -8,6 +8,8 @@
 
 export const messages = {
   app: {
+    /** Tekstualna zamena za logotip (alt). */
+    brandName: 'Generali',
     title: 'Putno osiguranje',
     assistancePhone: '+381 11 222 0 555',
     assistanceLabel: 'Asistencija 24/7',
@@ -106,7 +108,7 @@ export const messages = {
     startPlaceholder: 'Odaberite datum polaska',
     startRequired: 'Izaberite datum početka osiguranja.',
     durationRequired: 'Izaberite trajanje osiguranja.',
-    zoneRequired: 'Izaberite zonu putovanja ili upišite zemlju.',
+    zoneRequired: 'Upišite zemlju u koju putujete ili izaberite zonu.',
     purposeRequired: 'Izaberite svrhu putovanja.',
     legendStart: 'početak',
     previousMonth: 'Prethodni mesec',
@@ -127,12 +129,24 @@ export const messages = {
     coverageUntil: (date: string) => `Pokriće do ${date}`,
     tripCountLabel: 'Broj putovanja',
     zoneLabel: 'Zona putovanja',
-    searchOpen: 'Ne znate koja zona? Potražite zemlju',
-    searchClose: 'Zatvorite pretragu',
-    searchPlaceholder: 'npr. Turska, Egipat, Dubai…',
-    searchAriaLabel: 'Potražite zemlju',
+    /*
+      Pitanje se postavlja jezikom putnika — zemljom. Zona je klasifikacija
+      osiguravača; korisnik je vidi kao posledicu izbora, a bira je samo kad
+      putuje kroz više zemalja.
+    */
+    countryLabel: 'Zemlja putovanja',
+    // Razrešava nedoumicu: traži se država, ne grad („Dubai" ne bi pogodio ništa).
+    countryPlaceholder: 'Država, npr. Grčka ili Turska',
+    popularLabel: 'Česta odredišta',
+    // Natpisi dugmadi u polju — čitač ekrana ih izgovara; MUI ih nosi na engleskom.
+    countryClear: 'Obrišite zemlju',
+    countryOpen: 'Prikažite sve zemlje',
+    countryClose: 'Zatvorite listu zemalja',
+    coverageZone: (zone: string) => `Zona pokrića: ${zone}`,
+    multiCountryOpen: 'Putujete u više zemalja? Izaberite zonu',
+    multiCountryClose: 'Sakrijte zone',
     searchEmpty:
-      'Nema pogotka. Ako zemlje nema na listi, izaberite „Svet" — pokriva sve osim SAD, Kanade i Japana.',
+      'Te zemlje nema na listi. Izaberite zonu ispod — „Svet“ pokriva sve osim SAD, Kanade i Japana.',
     /**
      * Bez opisa: „12 meseci · N dana" u trajanju ispod već objašnjava šta znači
      * više ulazaka, a jednoredne pločice ostaju iste visine.
@@ -263,6 +277,8 @@ export const messages = {
     cancellationUnavailableTripType: 'Dostupno samo uz polisu za jedno putovanje.',
     cancellationUnavailableTooLate: (minDays: number) =>
       `Rok je prošao — otkaz se ugovara najmanje ${minDays} dana pre početka putovanja.`,
+    /** Iznos se ne zna dok nije uneta cena aranžmana — zato se kaže kako se računa. */
+    cancellationRate: (percent: string) => `+${percent}% cene aranžmana`,
 
     // — Podaci o aranžmanu, traže se tek kad je otkaz izabran —
     agencyLabel: 'Turistička agencija',
@@ -308,7 +324,6 @@ export const messages = {
     phoneDialCode: '+381',
     phoneCountry: 'Srbija',
     jmbg: 'JMBG',
-    jmbgNote: 'Potrebno po zakonu za izdavanje polise.',
     /*
       Državljanstvo stoji **iznad** JMBG-a, iako ga pravi sajt stavlja ispod uz
       tooltip. Ono određuje šta se u polje uopšte upisuje, pa pitanje mora doći
@@ -364,6 +379,7 @@ export const messages = {
   summary: {
     asideTitle: 'Vaše osiguranje',
     period: 'Period',
+    destination: 'Odredište',
     zone: 'Zona',
     packageType: 'Vrsta osiguranja',
     travelers: 'Putnici',

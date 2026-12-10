@@ -6,10 +6,14 @@
  * osobina koju je prototip imao preko `--accent-base` prop-a.
  */
 
-export const ACCENT_DEFAULT = '#B22F24'
+/**
+ * Generali crvena — `$color-brand-primary-01` iz SCSS-a postojećeg webshopa.
+ * Prototip je koristio #B22F24, tamniju nijansu bez uporišta u brendu.
+ */
+export const ACCENT_DEFAULT = '#C21B17'
 
-/** Akcentne boje ponuđene u prototipu kao opcije. */
-export const ACCENT_PRESETS = ['#B22F24', '#16161A', '#1D5C4F', '#2C4C8C'] as const
+/** Akcentne boje ponuđene u prototipu kao opcije; prva je brend. */
+export const ACCENT_PRESETS = [ACCENT_DEFAULT, '#16161A', '#1D5C4F', '#2C4C8C'] as const
 
 export const palette = {
   accent: ACCENT_DEFAULT,
@@ -79,6 +83,15 @@ export const easing = {
 
 /** Granica na kojoj prototip prelazi na dvokolonski desktop raspored. */
 export const DESKTOP_BREAKPOINT = 900
+
+/**
+ * Najviša padajuća lista: šest redova od 48px i deo sedmog — presečen red kaže
+ * da lista ide dalje. Polje zemlje iz ovoga računa koliko mesta treba ispod sebe.
+ */
+export const LIST_POPUP_MAX_HEIGHT = 318
+
+/** Razmak između polja i liste otvorene ispod njega. */
+export const LIST_POPUP_GAP = 6
 
 /**
  * Prored za tekst koji prelama u više redova (opisi, napomene, uslovi).

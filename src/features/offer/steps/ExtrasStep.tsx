@@ -33,6 +33,17 @@ export function ExtrasStep() {
   const price = cancellationPrice(input)
   const showErrors = state.showErrors
 
+  /*
+    Doplata je udeo cene aranžmana, a ta cena se unosi tek kad se otkaz izabere.
+    Do tada je obračun 0, a „+0 RSD" bi tvrdilo da je dodatak besplatan — zato se
+    umesto iznosa kaže kako se računa. Kad otkaz nije dostupan, cene nema.
+  */
+  const priceLabel = !available
+    ? null
+    : price > 0
+      ? `+${formatRsd(price)}`
+      : t.cancellationRate((TARIFF.cancellationRate * 100).toLocaleString('sr-RS'))
+
   // Godišnja polisa isključuje otkaz bez obzira na rok, pa se proverava prva.
   const unavailableReason = available
     ? null
@@ -56,21 +67,47 @@ export function ExtrasStep() {
         }
         label={
           <Stack spacing={0.625}>
-            <Stack direction="row" sx={{ alignItems: 'baseline', gap: 1 }}>
-              <Typography variant="h4" sx={{ flex: 1 }}>
+            {/*
+              „+4,5% cene aranžmana" je duže od iznosa koji zamenjuje; na telefonu
+              bi slomilo naslov na dva reda, pa umesto toga silazi ispod njega.
+            */}
+            <Stack
+              direction="row"
+              sx={{ alignItems: 'baseline', columnGap: 1, rowGap: 0.25, flexWrap: 'wrap' }}
+            >
+              <Typography
+                variant="h4"
+                sx={{ flex: '1 0 auto', color: available ? 'text.primary' : 'ink.4' }}
+              >
                 {t.cancellationTitle}
               </Typography>
-              <Typography variant="subtitle1" sx={{ color: 'primary.main', fontWeight: 700 }}>
-                +{formatRsd(price)}
-              </Typography>
+              {priceLabel && (
+                <Typography
+                  variant="subtitle1"
+                  sx={{ color: 'primary.main', fontWeight: 700, whiteSpace: 'nowrap' }}
+                >
+                  {priceLabel}
+                </Typography>
+              )}
             </Stack>
             <Typography
               variant="subtitle2"
-              sx={{ color: 'ink.3', fontWeight: 400, lineHeight: LINE_HEIGHT_PROSE }}
+              sx={{
+                color: available ? 'ink.3' : 'ink.4',
+                fontWeight: 400,
+                lineHeight: LINE_HEIGHT_PROSE,
+              }}
             >
               {t.cancellationDesc}
             </Typography>
-            <Typography variant="caption" sx={{ color: 'ink.5', lineHeight: LINE_HEIGHT_PROSE }}>
+            {/*
+              Razlog nedostupnosti je jedina korisna stvar na ugašenoj kartici, pa
+              je to jedini red koji ostaje pune čitljivosti.
+            */}
+            <Typography
+              variant="caption"
+              sx={{ color: available ? 'ink.4' : 'ink.3', lineHeight: LINE_HEIGHT_PROSE }}
+            >
               {unavailableReason ?? t.cancellationNote(TARIFF.cancellationMinLeadDays)}
             </Typography>
           </Stack>
@@ -83,9 +120,11 @@ export function ExtrasStep() {
           borderRadius: `${theme.radius.panel}px`,
           border: '1.5px solid',
           borderColor: checked ? 'primary.main' : 'line.strong',
-          boxShadow: checked ? theme.layer.selected : theme.layer.card,
+          // Ugašena kartica se povlači podlogom i senkom, ne providnošću —
+          // providnost bi ugasila i razlog zbog kog je ugašena.
+          bgcolor: available ? 'background.paper' : 'surfaceSubtle',
+          boxShadow: !available ? 'none' : checked ? theme.layer.selected : theme.layer.card,
           transition: 'all .2s ease',
-          opacity: available ? 1 : 0.6,
           '& .MuiFormControlLabel-label': { flex: 1, minWidth: 0 },
         })}
       />
@@ -162,32 +201,6 @@ export function ExtrasStep() {
         </Paper>
       )}
 
-      <Paper sx={(theme) => ({ p: 2, borderRadius: `${theme.radius.card}px` })}>
-        <Stack spacing={1.5}>
-          {messages.trust.map((item) => (
-            <Stack key={item} direction="row" sx={{ alignItems: 'center', gap: 1.5 }}>
-              <Box
-                aria-hidden
-                sx={{
-                  width: 28,
-                  height: 28,
-                  borderRadius: '999px',
-                  bgcolor: 'tint.bg',
-                  color: 'primary.main',
-                  display: 'grid',
-                  placeItems: 'center',
-                  flex: 'none',
-                }}
-              >
-                <Check size={14} strokeWidth={2.6} />
-              </Box>
-              <Typography variant="body2" sx={{ color: 'text.secondary' }}>
-                {item}
-              </Typography>
-            </Stack>
-          ))}
-        </Stack>
-      </Paper>
     </Stack>
   )
 }

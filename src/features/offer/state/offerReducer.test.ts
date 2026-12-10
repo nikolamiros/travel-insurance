@@ -190,7 +190,43 @@ describe('offerReducer', () => {
     expect(fresh.stepIndex).toBe(0)
     // Čisto stanje znači „ništa nije izabrano", ne „vraćeno na podrazumevano".
     expect(fresh.zone).toBeNull()
+    expect(fresh.destination).toBeNull()
     expect(fresh.holder.name).toBe('')
+  })
+
+  it('zemlja određuje zonu — korisnik je ne bira dvaput', () => {
+    expect(reduce(initialState(), { type: 'setDestination', code: 'TR' })).toMatchObject({
+      destination: 'TR',
+      zone: 'world',
+    })
+    expect(reduce(initialState(), { type: 'setDestination', code: 'US' }).zone).toBe('usa')
+  })
+
+  it('nepoznata šifra zemlje ne menja izbor', () => {
+    const chosen = reduce(initialState(), { type: 'setDestination', code: 'GR' })
+    expect(reduce(chosen, { type: 'setDestination', code: 'XX' })).toMatchObject({
+      destination: 'GR',
+      zone: 'eu',
+    })
+  })
+
+  it('zona izabrana za više zemalja briše zemlju koja više nije tačna', () => {
+    const state = reduce(
+      initialState(),
+      { type: 'setDestination', code: 'TR' },
+      { type: 'setZone', zone: 'eu' },
+    )
+    expect(state).toMatchObject({ destination: null, zone: 'eu' })
+  })
+
+  it('brisanje zemlje vraća i zonu na neizabrano', () => {
+    const state = reduce(
+      initialState(),
+      { type: 'setDestination', code: 'IT' },
+      { type: 'clearDestination' },
+    )
+    // Zona bez zemlje bi ostala kao tiha pretpostavka koju korisnik nije video.
+    expect(state).toMatchObject({ destination: null, zone: null })
   })
 })
 
@@ -263,6 +299,12 @@ describe('trajno čuvanje', () => {
     expect(loadOffer()?.zone).toBe('usa')
   })
 
+  it('vraća i zemlju putovanja, ne samo zonu', () => {
+    const state = reduce(initialState(), { type: 'next' }, { type: 'setDestination', code: 'EG' })
+    saveOffer(toRestorableOffer(state))
+    expect(loadOffer()).toMatchObject({ destination: 'EG', zone: 'world' })
+  })
+
   it('ne čuva prvi korak ni završen tok', () => {
     saveOffer(toRestorableOffer(initialState()))
     expect(loadOffer()).toBeNull()
@@ -287,6 +329,9 @@ describe('trajno čuvanje', () => {
       { travelers: [] },
       { travelers: [{ id: 't1', age: 'nepostojeća', role: 'adult' }] },
       { zone: 'mars' },
+      { destination: 'XX', zone: 'eu' },
+      // Zemlja i zona koje se ne slažu — ponuda bi se računala za pogrešnu zonu.
+      { destination: 'TR', zone: 'eu' },
       { startDate: '12.08.2026.' },
       { stepIndex: 99 },
     ]) {
